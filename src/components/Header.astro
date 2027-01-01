@@ -1,6 +1,7 @@
 ---
 import { SITE_TITLE } from '../consts';
 import HeaderLink from './HeaderLink.astro';
+import ThemeToggle from './ThemeToggle.astro';
 ---
 
 <header>
@@ -8,10 +9,13 @@ import HeaderLink from './HeaderLink.astro';
 		<h2>
 			<a href="/">{SITE_TITLE}</a>
 		</h2>
-		<div class="internal-links">
-			<HeaderLink href="/">首页</HeaderLink>
-			<HeaderLink href="/blog">博客</HeaderLink>
-			<HeaderLink href="/about">关于</HeaderLink>
+		<div class="nav-actions">
+			<div class="internal-links">
+				<HeaderLink href="/">首页</HeaderLink>
+				<HeaderLink href="/blog">博客</HeaderLink>
+				<HeaderLink href="/about">关于</HeaderLink>
+			</div>
+			<ThemeToggle />
 		</div>
 	</nav>
 </header>
@@ -19,8 +23,8 @@ import HeaderLink from './HeaderLink.astro';
 	header {
 		margin: 0;
 		padding: 0 1em;
-		background: white;
-		box-shadow: 0 2px 8px rgba(var(--black), 5%);
+		background: var(--header-bg);
+		box-shadow: var(--header-shadow);
 	}
 	h2 {
 		margin: 0;
@@ -38,12 +42,17 @@ import HeaderLink from './HeaderLink.astro';
 	}
 	nav a {
 		padding: 1em 0.5em;
-		color: var(--black);
+		color: var(--text-primary);
 		border-bottom: 4px solid transparent;
 		text-decoration: none;
 	}
 	nav a.active {
 		text-decoration: none;
 		border-bottom-color: var(--accent);
+	}
+	.nav-actions {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
 	}
 </style>

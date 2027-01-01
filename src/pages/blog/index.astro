@@ -10,78 +10,116 @@ import { SITE_DESCRIPTION, SITE_TITLE } from '../../consts';
 const posts = (await getCollection('blog')).sort(
 	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 );
+
+// 从文章数据里安全读取标签：当前 schema 没有 tags 字段，读不到就是空数组，
+// 以后在 content.config.ts 加了 tags，这里会自动生效，不用改模板。
+const readTags = (data: unknown): string[] => {
+	const tags = (data as { tags?: unknown }).tags;
+	return Array.isArray(tags) ? tags.filter((tag): tag is string => typeof tag === 'string') : [];
+};
+
+const items = posts.map((post) => ({ post, tags: readTags(post.data) }));
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 	<head>
 		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
 		<style>
 			main {
-				width: 960px;
+				width: 1040px;
 			}
-			ul {
-				display: flex;
-				flex-wrap: wrap;
-				gap: 2rem;
-				list-style-type: none;
+			.post-list {
+				display: grid;
+				grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+				gap: var(--card-gap);
+				list-style: none;
 				margin: 0;
 				padding: 0;
 			}
-			ul li {
-				width: calc(50% - 1rem);
+			.post-card {
+				display: flex;
 			}
-			ul li * {
+			.post-card__link {
+				display: flex;
+				flex-direction: column;
+				width: 100%;
+				background: var(--card-bg);
+				border: 1px solid var(--card-border);
+				border-radius: var(--radius-card);
+				box-shadow: var(--card-shadow);
+				padding: var(--card-padding);
 				text-decoration: none;
-				transition: 0.2s ease;
+				transition:
+					transform var(--card-transition),
+					box-shadow var(--card-transition),
+					border-color var(--card-transition),
+					background-color var(--card-transition);
 			}
-			ul li:first-child {
+			.post-card__link:hover {
+				transform: translateY(var(--card-lift));
+				background: var(--card-bg-hover);
+				border-color: var(--card-border-hover);
+				box-shadow: var(--card-shadow-hover);
+			}
+			.post-card__link:hover .post-card__title {
+				color: var(--accent);
+			}
+			.post-card__cover {
 				width: 100%;
-				margin-bottom: 1rem;
-				text-align: center;
+				height: auto;
+				margin-bottom: 0.85rem;
+				border-radius: calc(var(--radius-card) - 4px);
 			}
-			ul li:first-child img {
-				width: 100%;
+			.post-card__body {
+				display: flex;
+				flex-direction: column;
+				gap: 0.5rem;
 			}
-			ul li:first-child .title {
-				font-size: 2.369rem;
-			}
-			ul li img {
-				margin-bottom: 0.5rem;
-				border-radius: 12px;
-			}
-			ul li a {
-				display: block;
-			}
-			.title {
+			.post-card__title {
 				margin: 0;
+				font-size: 1.05rem;
+				line-height: 1.5;
 				color: rgb(var(--black));
-				line-height: 1;
+				transition: color var(--card-transition);
 			}
-			.date {
+			.post-card__date {
 				margin: 0;
+				font-size: 0.8rem;
 				color: rgb(var(--gray));
 			}
-			ul li a:hover h4,
-			ul li a:hover .date {
-				color: rgb(var(--accent));
+			.post-card__desc {
+				margin: 0;
+				font-size: 0.9rem;
+				line-height: 1.7;
+				color: rgb(var(--gray-dark));
 			}
-			ul a:hover img {
-				box-shadow: var(--box-shadow);
+			.post-card__tags {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.4rem;
+				list-style: none;
+				margin: 0.2rem 0 0;
+				padding: 0;
+			}
+			.post-card__tag {
+				font-size: 0.75rem;
+				line-height: 1;
+				padding: var(--tag-padding);
+				border-radius: var(--radius-tag);
+				background: var(--tag-bg);
+				color: var(--tag-color);
 			}
 			@media (max-width: 720px) {
-				ul {
-					gap: 0.5em;
-				}
-				ul li {
+				main {
 					width: 100%;
-					text-align: center;
 				}
-				ul li:first-child {
-					margin-bottom: 0;
+				.post-list {
+					grid-template-columns: 1fr;
+					gap: 1rem;
 				}
-				ul li:first-child .title {
-					font-size: 1.563em;
+				.post-card__title {
+					font-size: 1rem;
 				}
 			}
 		</style>
@@ -90,17 +128,33 @@ const posts = (await getCollection('blog')).sort(
 		<Header />
 		<main>
 			<section>
-				<ul>
-					{posts.map((post) => (
-						<li>
-							<a href={`/blog/${post.id}/`}>
+				<ul class="post-list">
+					{items.map(({ post, tags }) => (
+						<li class="post-card">
+							<a class="post-card__link" href={`/blog/${post.id}/`}>
 								{post.data.heroImage && (
-									<Image width={720} height={360} src={post.data.heroImage} alt="" />
+									<Image
+										width={720}
+										height={360}
+										src={post.data.heroImage}
+										alt=""
+										class="post-card__cover"
+									/>
 								)}
-								<h4 class="title">{post.data.title}</h4>
-								<p class="date">
-									<FormattedDate date={post.data.pubDate} />
-								</p>
+								<div class="post-card__body">
+									<h4 class="post-card__title">{post.data.title}</h4>
+									<p class="post-card__date">
+										<FormattedDate date={post.data.pubDate} />
+									</p>
+									{post.data.description && <p class="post-card__desc">{post.data.description}</p>}
+									{tags.length > 0 && (
+										<ul class="post-card__tags">
+											{tags.map((tag) => (
+												<li class="post-card__tag">{tag}</li>
+											))}
+										</ul>
+									)}
+								</div>
 							</a>
 						</li>
 					))}

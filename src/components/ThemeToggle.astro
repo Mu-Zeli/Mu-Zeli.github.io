@@ -1,0 +1,132 @@
+---
+// 导航栏右侧的深浅色切换按钮：太阳 / 月亮图标，带 aria-label
+---
+<button
+	class="theme-toggle"
+	type="button"
+	aria-label="切换深色/浅色模式"
+	aria-pressed="false"
+	title="切换深色/浅色模式"
+>
+	<svg
+		class="theme-toggle__icon theme-toggle__icon--sun"
+		viewBox="0 0 24 24"
+		fill="none"
+		stroke="currentColor"
+		stroke-width="2"
+		stroke-linecap="round"
+		stroke-linejoin="round"
+		aria-hidden="true"
+	>
+		<circle cx="12" cy="12" r="4.5"></circle>
+		<path
+			d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"
+		></path>
+	</svg>
+	<svg
+		class="theme-toggle__icon theme-toggle__icon--moon"
+		viewBox="0 0 24 24"
+		fill="none"
+		stroke="currentColor"
+		stroke-width="2"
+		stroke-linecap="round"
+		stroke-linejoin="round"
+		aria-hidden="true"
+	>
+		<path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11Z"></path>
+	</svg>
+</button>
+
+<style>
+	.theme-toggle {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.1rem;
+		height: 2.1rem;
+		padding: 0;
+		border: 1px solid var(--card-border);
+		border-radius: 50%;
+		background: var(--card-bg);
+		color: var(--text-primary);
+		cursor: pointer;
+		transition:
+			background-color 0.2s ease,
+			border-color 0.2s ease,
+			color 0.2s ease;
+	}
+	.theme-toggle:hover {
+		border-color: var(--card-border-hover);
+		color: var(--accent);
+	}
+	.theme-toggle__icon {
+		display: block;
+		width: 1.1rem;
+		height: 1.1rem;
+	}
+	.theme-toggle__icon--moon {
+		display: none;
+	}
+	:global(html[data-theme='dark']) .theme-toggle__icon--sun {
+		display: none;
+	}
+	:global(html[data-theme='dark']) .theme-toggle__icon--moon {
+		display: block;
+	}
+</style>
+
+<script>
+	const STORAGE_KEY = 'theme';
+	const root = document.documentElement;
+	const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+	function readStored() {
+		try {
+			const value = localStorage.getItem(STORAGE_KEY);
+			return value === 'light' || value === 'dark' ? value : null;
+		} catch (error) {
+			return null;
+		}
+	}
+
+	function currentTheme() {
+		return root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+	}
+
+	function syncButtons(theme) {
+		document.querySelectorAll('.theme-toggle').forEach(function (button) {
+			button.setAttribute('aria-label', theme === 'dark' ? '切换到浅色模式' : '切换到深色模式');
+			button.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+		});
+	}
+
+	function applyTheme(theme, animate) {
+		if (animate) {
+			root.classList.add('theme-anim');
+			window.setTimeout(function () {
+				root.classList.remove('theme-anim');
+			}, 300);
+		}
+		root.setAttribute('data-theme', theme);
+		syncButtons(theme);
+	}
+
+	syncButtons(currentTheme());
+
+	document.addEventListener('click', function (event) {
+		const target = event.target instanceof Element ? event.target.closest('.theme-toggle') : null;
+		if (!target) return;
+		const next = currentTheme() === 'dark' ? 'light' : 'dark';
+		try {
+			localStorage.setItem(STORAGE_KEY, next);
+		} catch (error) {
+			/* 隐私模式下写入失败时，仅本次会话生效 */
+		}
+		applyTheme(next, true);
+	});
+
+	media.addEventListener('change', function (event) {
+		if (readStored()) return;
+		applyTheme(event.matches ? 'dark' : 'light', true);
+	});
+</script>
